@@ -20,5 +20,5 @@
     "noUncheckedSideEffectImports": true,
     "forceConsistentCasingInFileNames": true
   },
-  "include": ["src", "api", "vite.config.ts"]
+  "include": ["src", "api", "functions", "vite.config.ts"]
 }

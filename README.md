@@ -50,11 +50,20 @@ The engine includes a five-year explicit forecast followed by a five-year growth
 
 See [Model notes](docs/MODEL_NOTES.md) for calculation details and [Build plan](docs/BUILD_PLAN.md) for implementation scope.
 
-## Market data and hosting
+## Deploy to Cloudflare Pages
 
-The app can request live fundamentals through `/api/fundamentals`. During local development, Vite exposes the handler; on Vercel, it runs as a serverless function. When live data is unavailable, the app falls back to its local presets.
+The app requests current fundamentals from `/api/fundamentals`. Vite serves this endpoint in local development; Cloudflare Pages serves it through the Pages Function in `functions/api/fundamentals.ts`. The Function reuses the Yahoo Finance normalization, FX conversion, and beta calculation in `api/fundamentals.ts`. If the request fails, the app falls back to its local presets.
 
-GitHub Pages serves static files only, so it cannot run this market-data handler. The valuation studio and local presets still work there, but live fundamentals require a separately hosted API. The GitHub Actions workflow builds the app with the repository base path and deploys it to Pages; enable **Settings > Pages > Build and deployment > GitHub Actions** in the repository to publish.
+To publish with live market data:
+
+1. In Cloudflare, create a **Pages** project and connect this GitHub repository. Use **`master`** as the production branch.
+2. Set the build command to **`npm run build`** and the build output directory to **`dist`**.
+3. Keep the root `functions/` directory in the repository. Pages discovers it and builds `/api/fundamentals`; `wrangler.jsonc` configures the Pages project name, output directory, and runtime compatibility date.
+4. Save and deploy. Open the deployed site and select a company to check the live-data badge. No Yahoo API key is required.
+
+Use the project name `valu-sh-dcf-studio` to match `wrangler.jsonc`, or change the `name` there to the Pages project slug you create. Deploy through Git integration or Wrangler; a static drag-and-drop upload cannot include the Function.
+
+GitHub Pages remains a static-only option. It can serve the valuation studio and presets, but cannot run `/api/fundamentals`, so live market data requires the Cloudflare Pages Function (or another separately hosted API).
 
 ## Exports and shortcuts
 
@@ -80,9 +89,10 @@ src/
   context/      Persisted valuation workspace state
   lib/          DCF engine, presets, data loading, and exports
   pages/        Overview, Sandbox, Compare, and Methodology
-api/            Vercel fundamentals function
+api/            Shared fundamentals and Yahoo Finance normalization
+functions/      Cloudflare Pages API route
 docs/           Model notes, build plan, and reference review
-.github/        GitHub Pages deployment workflow
+wrangler.jsonc  Cloudflare Pages project and runtime settings
 ```
 
 ## License
