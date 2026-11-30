@@ -113,9 +113,13 @@ function WorkspaceRoutes() {
 }
 
 export function App() {
+  const basename = import.meta.env.BASE_URL === '/'
+    ? undefined
+    : import.meta.env.BASE_URL.replace(/\/$/, '');
+
   return (
     <ValuationProvider>
-      <BrowserRouter>
+      <BrowserRouter basename={basename}>
         <AppShell>
           <WorkspaceRoutes />
         </AppShell>

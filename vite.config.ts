@@ -73,6 +73,15 @@ const fundamentalsApiPlugin: Plugin = {
   }
 };
 
+const nodeEnvironment = Reflect.get(globalThis, 'process') as {
+  env?: Record<string, string | undefined>;
+} | undefined;
+const repositoryName = nodeEnvironment?.env?.GITHUB_REPOSITORY?.split('/')[1];
+const githubPagesBase = nodeEnvironment?.env?.GITHUB_ACTIONS === 'true' && repositoryName
+  ? `/${repositoryName}/`
+  : '/';
+
 export default defineConfig({
+  base: githubPagesBase,
   plugins: [react(), fundamentalsApiPlugin]
 });

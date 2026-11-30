@@ -1,52 +1,90 @@
-# VALU.SH - DCF Valuation Studio
+# VALU.SH
 
-A client-side React and TypeScript valuation tool with an editorial terminal interface, local scenario persistence, deterministic DCF calculations, and formula-backed XLSX export.
+### DCF Valuation Studio
+
+A fast, browser-based workspace for building and comparing discounted cash flow valuations. Adjust assumptions, inspect the forecast, test scenarios, and export a formula-backed workbook from one responsive interface.
+
+**React | TypeScript | Vite | Recharts | XLSX**
+
+---
+
+## At a glance
+
+| Workspace | What it does |
+| --- | --- |
+| **Overview** | Open a company preset or start a blank model. |
+| **Sandbox** | Edit assumptions and inspect the DCF, sensitivity grid, and valuation ranges. |
+| **Compare** | Review Bear, Base, and Bull cases side by side. |
+| **Methodology** | Read the model formulas, conventions, and guardrails. |
+
+Models are available immediately; no account is required. Company assumptions and scenario edits persist in the browser. Preset inputs are illustrative, and imported market data should be checked before relying on a valuation.
 
 ## Run locally
 
-Requires Node.js >= 22.0.0 (`yahoo-finance2`).
+**Requirements:** Node.js 22 or newer and npm.
 
 ```bash
-npm install
+git clone https://github.com/badalraj9/DFC.git
+cd DFC
+npm ci
 npm run dev
 ```
 
-Run `npm test` for the engine and data-normalization suite, and `npm run build` for the static production build. Vercel serves `dist/`; `vercel.json` rewrites unmatched SPA route requests to `index.html`.
+Vite prints the local address when the development server starts. To check the production build and run the engine tests:
 
-## Routes
+```bash
+npm run build
+npm test
+```
 
-- `/` - Overview screener and company presets.
-- `/sandbox` - Valuation Studio, scenario controls, DCF schedule, sensitivity grid, and football field.
-- `/compare` - Bear, Base, and Bull comparison.
-- `/methodology` - DCF, CAPM, terminal value, and equity bridge conventions.
+## The valuation engine
 
-The application uses React Context and localStorage. There is no login or database. Live fundamentals are fetched from Yahoo Finance through a small server-side endpoint (`api/fundamentals.ts`): the Vite dev server exposes it at `/api/fundamentals` during development, and Vercel runs the same module as a serverless function in production. If that endpoint is unavailable, the UI falls back to clearly labeled preset assumptions. Preset inputs are illustrative. Financial amounts use millions of each company's local currency, shares use millions, and per-share values use local currency. When Yahoo reports financials in a different currency than the quote (for example, `INFY.NS` quotes in INR but reports in USD), the endpoint converts monetary fields through the Yahoo FX quote before deriving any valuation inputs.
-
-## Model
-
-Calculations are isolated in `src/lib/dcf-engine.ts`:
+The deterministic model lives in [`src/lib/dcf-engine.ts`](src/lib/dcf-engine.ts). Its core cash-flow conventions are:
 
 ```text
 Change in NWC = (Revenue_t - Revenue_(t-1)) * NWC%
-UFCF = NOPAT + D&A - CapEx - Change in NWC
+UFCF           = NOPAT + D&A - CapEx - Change in NWC
 ```
 
-The engine supports a 10-year two-stage fade, Value Driver or exit EV/EBITDA terminal value, mid-year discounting, Hamada/CAPM WACC, reverse DCF, deterministic correlated Monte Carlo, strict rate/share guards, and an EV-to-equity bridge. See [docs/MODEL_NOTES.md](docs/MODEL_NOTES.md) and [docs/PROJECT_CONTEXT.md](docs/PROJECT_CONTEXT.md).
+The engine includes a five-year explicit forecast followed by a five-year growth and margin fade, mid-year discounting, a Value Driver or Exit EV/EBITDA terminal value, Hamada-adjusted CAPM/WACC, reverse DCF, and seeded correlated Monte Carlo analysis. A 50-basis-point WACC-to-terminal-growth guard prevents invalid terminal values. Missing or non-positive diluted shares suppress per-share results instead of fabricating a share count.
 
-## Controls and exports
+See [Model notes](docs/MODEL_NOTES.md) for calculation details and [Build plan](docs/BUILD_PLAN.md) for implementation scope.
 
-- `1` / `2` / `3` switch Bear / Base / Bull.
-- `R` resets the active scenario.
-- `E` or `Command+E` exports XLSX; `Shift+E` exports CSV.
-- `Alt+T` toggles dark and light themes.
-- `/` focuses the company selector.
-- Shift-click the Export control to download CSV.
-- `EXPORT JSON` / `IMPORT JSON` in the Studio control rail move the active company and its assumptions as a portable snapshot for offline or private models. Imported fields are clamped to the UI ranges and missing fields are defaulted.
+## Market data and hosting
 
-Successful fundamentals responses are cached at the CDN with `s-maxage=3600, stale-while-revalidate=86400` to reduce Yahoo traffic. Chart history is non-critical: a failed or timed-out beta fetch degrades to the clamped Yahoo summary beta, then 1.0.
+The app can request live fundamentals through `/api/fundamentals`. During local development, Vite exposes the handler; on Vercel, it runs as a serverless function. When live data is unavailable, the app falls back to its local presets.
 
-The XLSX workbook includes Assumptions, 10-year Projections, EV Bridge, Sensitivity, Monte Carlo, and hidden formula-backed Sensitivity Detail sheets. Formula cells use cross-sheet references and recalculate on open. TV/EV is a live formula; market-implied CAGR, CAGR spread, and Monte Carlo probability are labeled snapshots because they require an iterative solve or simulation.
+GitHub Pages serves static files only, so it cannot run this market-data handler. The valuation studio and local presets still work there, but live fundamentals require a separately hosted API. The GitHub Actions workflow builds the app with the repository base path and deploys it to Pages; enable **Settings > Pages > Build and deployment > GitHub Actions** in the repository to publish.
 
-## References
+## Exports and shortcuts
 
-`docs/REFERENCE_REVIEW.md` records the two user-provided DCF projects and the model corrections drawn from review. Their code remains reference material and was not copied.
+- **Excel:** Multi-sheet workbook with assumptions, projections, EV bridge, sensitivity, and Monte Carlo analysis. Formula-backed cells recalculate when opened in spreadsheet software; iterative or simulation outputs are exported as labeled snapshots.
+- **CSV:** Download a flat export from the Export control.
+- **JSON:** Import or export a portable model snapshot from the Studio.
+- **Print / PDF:** Use the browser print dialog to save the valuation view as PDF.
+
+| Shortcut | Action |
+| --- | --- |
+| `1` / `2` / `3` | Select Bear / Base / Bull |
+| `R` | Reset the active scenario |
+| `E` / `Command+E` | Export Excel |
+| `Shift+E` | Export CSV |
+| `Alt+T` | Toggle theme |
+| `/` | Focus the company selector |
+
+## Project map
+
+```text
+src/
+  components/   Shared navigation, controls, and charts
+  context/      Persisted valuation workspace state
+  lib/          DCF engine, presets, data loading, and exports
+  pages/        Overview, Sandbox, Compare, and Methodology
+api/            Vercel fundamentals function
+docs/           Model notes, build plan, and reference review
+.github/        GitHub Pages deployment workflow
+```
+
+## License
+
+No license has been added to this repository yet.
