@@ -61,7 +61,7 @@ To publish with live market data:
 3. Keep the root `functions/` directory in the repository. Pages discovers it and builds `/api/fundamentals`; `wrangler.jsonc` configures the Pages project name, output directory, and runtime compatibility date.
 4. Save and deploy. Open the deployed site and select a company to check the live-data badge. No Yahoo API key is required.
 
-Use the project name `valu-sh-dcf-studio` to match `wrangler.jsonc`, or change the `name` there to the Pages project slug you create. Deploy through Git integration or Wrangler; a static drag-and-drop upload cannot include the Function.
+Use the project name `dfc` to match `wrangler.jsonc`, or change the `name` there to the Pages project slug you create. Deploy through Git integration or Wrangler; a static drag-and-drop upload cannot include the Function.
 
 GitHub Pages remains a static-only option. It can serve the valuation studio and presets, but cannot run `/api/fundamentals`, so live market data requires the Cloudflare Pages Function (or another separately hosted API).
 
